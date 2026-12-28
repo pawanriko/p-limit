@@ -214,6 +214,23 @@ testClearQueueRejects('clearQueue rejects pending promises when enabled', async 
 	await t.throwsAsync(pendingPromiseTwo, {name: 'AbortError'});
 });
 
+testClearQueueRejects('increasing concurrency starts pending tasks before a synchronous clearQueue', async t => {
+	const limit = pLimit({concurrency: 1, rejectOnClear: true});
+	const runningPromise = limit(() => delay(20));
+	const pendingPromise = limit(() => 'done');
+
+	await Promise.resolve();
+	t.is(limit.pendingCount, 1);
+
+	limit.concurrency = 2;
+	t.is(limit.activeCount, 2);
+	t.is(limit.pendingCount, 0);
+
+	limit.clearQueue();
+	t.is(await pendingPromise, 'done');
+	await runningPromise;
+});
+
 testClearQueueRejects('limitFunction exposes clearQueue', async t => {
 	const limitedFunction = limitFunction(() => delay(20), {concurrency: 1, rejectOnClear: true});
 
