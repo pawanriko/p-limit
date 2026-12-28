@@ -95,12 +95,11 @@ export default function pLimit(concurrency) {
 				validateConcurrency(newConcurrency);
 				concurrency = newConcurrency;
 
-				queueMicrotask(() => {
-					// eslint-disable-next-line no-unmodified-loop-condition
-					while (activeCount < concurrency && queue.size > 0) {
-						resumeNext();
-					}
-				});
+				// Allocate the new slots synchronously, like `enqueue` and task completion do, so a following `clearQueue()` cannot discard a task the increase already let through.
+				// eslint-disable-next-line no-unmodified-loop-condition
+				while (activeCount < concurrency && queue.size > 0) {
+					resumeNext();
+				}
 			},
 		},
 		map: {
